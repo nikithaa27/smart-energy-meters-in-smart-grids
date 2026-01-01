@@ -1,0 +1,63 @@
+// ===== SMART ENERGY MONITORING - ESP32 =====
+
+#define CURRENT_PIN 34
+#define VOLTAGE_PIN 35
+#define RELAY_PIN   26
+
+float voltage = 0;
+float current = 0;
+float power   = 0;
+
+// Calibration values (IMPORTANT)
+float voltageCal = 230.0;   // adjust after testing
+float currentCal = 30.0;    // for ACS712-30A
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(RELAY_PIN, OUTPUT);
+  digitalWrite(RELAY_PIN, HIGH); // Load ON
+
+  Serial.println("ESP32 Energy Monitor Started");
+}
+
+void loop() {
+
+  // ---- Voltage Reading ----
+  int vRaw = analogRead(VOLTAGE_PIN);
+  float vADC = (vRaw * 3.3) / 4095.0;
+  voltage = vADC * voltageCal;
+
+  // ---- Current Reading ----
+  int cRaw = analogRead(CURRENT_PIN);
+  float cADC = (cRaw * 3.3) / 4095.0;
+  current = (cADC - 1.65) * currentCal; // 1.65V offset
+
+  if (current < 0) current = 0;
+
+  // ---- Power Calculation ----
+  power = voltage * current;
+
+  // ---- Overload Protection ----
+  if (current > 5.0) {          // 5A limit
+    digitalWrite(RELAY_PIN, LOW);
+    Serial.println("⚠️ OVERLOAD! LOAD OFF");
+  } else {
+    digitalWrite(RELAY_PIN, HIGH);
+  }
+
+  // ---- Serial Output ----
+  Serial.print("Voltage: ");
+  Serial.print(voltage);
+  Serial.print(" V | ");
+
+  Serial.print("Current: ");
+  Serial.print(current);
+  Serial.print(" A | ");
+
+  Serial.print("Power: ");
+  Serial.print(power);
+  Serial.println(" W");
+
+  delay(1000);
+}
